@@ -45,4 +45,4 @@ replicas:
 
 images:
   - name: quay.io/luban-ci/luban-ci-mcp
-    newTag: 0.4.1
+    newTag: 0.1.0
