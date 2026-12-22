@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: luban-ci-mcp-server
+spec:
+  replicas: 1
+  # spec.selector and the pod-template labels are injected by the Kustomize
+  # `labels` transformer in kustomization.yaml (app.kubernetes.io/name +
+  # app.kubernetes.io/part-of), matching the suite's app-GitOps convention.
+  template:
+    spec:
+      serviceAccountName: luban-ci-mcp-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: quay.io/luban-ci/luban-ci-mcp:0.4.1
+          imagePullPolicy: IfNotPresent
+          args: ["serve", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: luban-ci-mcp-config
+          env:
+            # OIDC settings are supplied by the platform (issuer/JWKS/audience).
+            # Optional: absent by default when auth is disabled.
+            - name: LUBAN_CI_MCP_OIDC_ISSUER
+              valueFrom:
+                configMapKeyRef:
+                  name: luban-config
+                  key: idp_base_url
+                  optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
