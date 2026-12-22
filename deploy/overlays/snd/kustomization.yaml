@@ -23,10 +23,16 @@ patches:
       - op: replace
         path: /subjects/0/namespace
         value: "snd-luban-ci-mcp"
+  # The ClusterRole (luban-ci-mcp-read) is shared across environments; only the
+  # binding is environment-scoped, so each Application owns a distinct
+  # cluster-scoped object and the two envs cannot fight over one binding.
   - target:
       kind: ClusterRoleBinding
       name: luban-ci-mcp-read
     patch: |-
+      - op: replace
+        path: /metadata/name
+        value: luban-ci-mcp-read-snd
       - op: replace
         path: /subjects/0/namespace
         value: "snd-luban-ci-mcp"
