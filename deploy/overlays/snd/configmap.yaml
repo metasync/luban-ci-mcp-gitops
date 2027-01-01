@@ -3,6 +3,7 @@ kind: ConfigMap
 metadata:
   name: luban-ci-mcp-config
 data:
+  LUBAN_CI_MCP_CLUSTER_REGISTRY_KEY: "cluster_map"
   LUBAN_CI_MCP_DEFAULT_CLUSTERS: "[\"snd\"]"
   LUBAN_CI_MCP_DEFAULT_ENVIRONMENTS: "[\"snd\"]"
   LUBAN_CI_MCP_DEFAULT_ROLES: "[\"platform:admin\"]"
