@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - ../../base
+  - impersonation.yaml
 
 namespace: snd-luban-ci-mcp
 
