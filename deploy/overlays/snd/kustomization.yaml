@@ -48,13 +48,27 @@ patches:
       - op: replace
         path: /roleRef/name
         value: luban-ci-mcp-read-snd
+  # Inject the environment's out-of-band Secret as env vars (envFrom secretRef,
+  # optional). It carries the policy-center service credential (FR-S8-031) —
+  # never rendered into the ConfigMap or Git. Optional, so an absent Secret
+  # leaves the provider fail-closed instead of blocking the rollout.
+  - target:
+      kind: Deployment
+      name: luban-ci-mcp-server
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/envFrom/-
+        value:
+          secretRef:
+            name: luban-ci-mcp-policy-center
+            optional: true
 
 # Kustomize pins the image here so promotion references immutable bits: a digest
 # captured from the pushed artifact (FR-S8-021) when set, else a tag.
 replicas:
   - name: luban-ci-mcp-server
-    count: 1
+    count: 2
 
 images:
   - name: quay.io/luban-ci/luban-ci-mcp
-    digest: sha256:b986e2155cb682ea8c74bc3290b96c04085abb22616755557ec16098affe85dd
+    digest: sha256:fc59419e12c980d570b3262393af0cb40053526a2ca0ef304366c2de730a5189

@@ -1,0 +1,68 @@
+# Acceptance fixture — a small shared Redis for the S8 M5 rate-limit proof.
+#
+# The S8 stage deliberately provisions no shared Redis (see deploy.yaml); the
+# rate-limit *store* is selected by configuration. To prove the limit holds at
+# >1 replica (AC-S8-003) the `snd` sandbox needs a shared counter, so this tiny
+# Redis stands one up in the sandbox namespace.
+#
+# It lives OUTSIDE the deployer-managed `deploy/` tree (which `deployer diff`
+# compares byte-for-byte) so `make check` stays deterministic. Apply it directly:
+#
+#   kubectl apply -f acceptance/snd-redis.yaml
+#
+# Ephemeral (emptyDir): a restart resets the counters, which is fine for a
+# coarse, fail-closed guard.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: snd-luban-ci-mcp
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: luban
+    app.kubernetes.io/component: rate-limit-store
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["--save", "", "--appendonly", "no"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: snd-luban-ci-mcp
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: luban
+spec:
+  selector:
+    app.kubernetes.io/name: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

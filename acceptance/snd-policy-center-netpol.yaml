@@ -1,0 +1,34 @@
+# Acceptance fixture — let the S8 M5 `snd` server pods reach policy-center.
+#
+# policy-center lives in the platform namespace `dev-luban-aiops`, whose
+# `policy-center-ingress` NetworkPolicy admits only same-namespace pods (plus a
+# sibling acceptance namespace). Nothing admits `snd-luban-ci-mcp`, so the
+# server's default-deny path cannot reach policy-center's `POST /approvals`
+# until a matching ingress rule exists (mirrors the sibling
+# `m7-luban-ci-mcp-allow-policy-center` rule).
+#
+# It is a platform-namespace fixture (not part of the deployer-managed `deploy/`
+# tree), so `make check` / `deployer diff` stay deterministic. Apply directly:
+#
+#   kubectl apply -f acceptance/snd-policy-center-netpol.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: snd-luban-ci-mcp-allow-policy-center
+  namespace: dev-luban-aiops
+  labels:
+    app.kubernetes.io/purpose: s8-acceptance
+spec:
+  podSelector:
+    matchLabels:
+      app: policy-center
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: snd-luban-ci-mcp
+      ports:
+        - port: 8000
+          protocol: TCP
