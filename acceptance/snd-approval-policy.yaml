@@ -1,0 +1,59 @@
+# S8 M5 acceptance fixture — a policy document that makes the approval path
+# reachable in `snd`, so AC-S8-004 can be proved end-to-end against the real
+# policy-center approval provider (FR-S8-031).
+#
+# Why this exists: the shipped policy (`src/luban_ci_mcp/policy.json`) has no
+# `require_approval` rule, and the real policy-center returns `deny` for this
+# sandbox's synthetic `local-dev` subject. So nothing the deployment serves can
+# reach the `policy-center` approval provider. This document is therefore mounted
+# **only during acceptance** to yield one `require_approval` outcome
+# (prod-tier writes) while leaving every other tier as the shipped policy has it.
+#
+# It is deliberately NOT part of the deployer-managed tree under `deploy/`, so
+# `make check` (the `deployer diff` drift gate) stays deterministic and the
+# product policy is unchanged. Apply it out-of-band:
+#
+#   kubectl apply -f acceptance/snd-approval-policy.yaml
+#   # suspend ArgoCD autosync, then patch the Deployment to mount it:
+#   #   env LUBAN_CI_MCP_POLICY_PATH=/tmp/acceptance/policy.json
+#   #   volumeMount acceptance-policy -> /tmp/acceptance (readOnly)
+#   #   volume acceptance-policy -> configMap snd-luban-ci-mcp-acceptance-policy
+#
+# Remove the patch and the ConfigMap, then re-enable autosync, when done.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: snd-luban-ci-mcp-acceptance-policy
+  namespace: snd-luban-ci-mcp
+  labels:
+    app.kubernetes.io/part-of: luban-ci-mcp
+    app.kubernetes.io/purpose: s8-acceptance
+data:
+  policy.json: |
+    {
+      "policy_version": "0.1.0",
+      "default_outcome": "deny",
+      "rules": [
+        {
+          "id": "acceptance-allow-reads",
+          "match": { "risk_tiers": ["read_only"] },
+          "outcome": "allow"
+        },
+        {
+          "id": "acceptance-allow-sandbox-and-infra-writes",
+          "match": { "risk_tiers": ["mutating_snd", "mutating_infra"] },
+          "outcome": "allow"
+        },
+        {
+          "id": "acceptance-require-approval-prod",
+          "match": { "risk_tiers": ["mutating_prod"] },
+          "outcome": "require_approval",
+          "reason": "acceptance: production writes are held for an approval"
+        },
+        {
+          "id": "acceptance-deny-destructive-by-default",
+          "match": { "risk_tiers": ["destructive"] },
+          "outcome": "deny"
+        }
+      ]
+    }
