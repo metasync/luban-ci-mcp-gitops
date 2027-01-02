@@ -3,4 +3,8 @@ kind: ConfigMap
 metadata:
   name: luban-ci-mcp-config
 data:
+  LUBAN_CI_MCP_APPROVAL_ENDPOINT: "http://policy-center.luban-aiops.svc.cluster.local:8080"
+  LUBAN_CI_MCP_APPROVAL_PROVIDER: "policy-center"
   LUBAN_CI_MCP_OTEL_SERVICE_NAME: "luban-ci-mcp-prd"
+  LUBAN_CI_MCP_RATE_LIMIT_REDIS_URL: "redis://luban-ci-redis.luban-ci.svc.cluster.local:6379/0"
+  LUBAN_CI_MCP_RATE_LIMIT_STORE: "redis"

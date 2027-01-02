@@ -49,12 +49,12 @@ patches:
         path: /roleRef/name
         value: luban-ci-mcp-read-snd
 
-# Kustomize rewrites the image tag here so CI/CD can promote by editing a single
-# overlay (kustomize edit set image ...).
+# Kustomize pins the image here so promotion references immutable bits: a digest
+# captured from the pushed artifact (FR-S8-021) when set, else a tag.
 replicas:
   - name: luban-ci-mcp-server
     count: 1
 
 images:
   - name: quay.io/luban-ci/luban-ci-mcp
-    newTag: 0.5.0
+    digest: sha256:b986e2155cb682ea8c74bc3290b96c04085abb22616755557ec16098affe85dd
